@@ -71,12 +71,12 @@ def _estimate_max_eigenvalue(A: torch.Tensor) -> torch.Tensor:
     n = A.size(-1)
     diag = A.diagonal(dim1=-2, dim2=-1)
 
-    # ── Optimal scaling: max(|A/c|) = √FP32_MAX / n ──
+    # ── Optimal scaling: max(|A/c|) <= 0.5·√FP32_MAX / n ──
     # Both bounds involve O(n²·max²) intermediates.  Scaling by
-    # c = max(|diag|)·n/√FP32_MAX keeps every intermediate in FP32 range
-    # while maximising dynamic-range usage (fewest small elements lost).
+    # c = max(|diag|)·2n/√FP32_MAX keeps every squared intermediate <= 0.25·FP32_MAX
+    # (4x rounding headroom below FP32 overflow) while maximising dynamic-range usage.
     # For SPD matrices max(|A_ij|) ≤ max(diag_i), so this is a safe bound.
-    _FROB_SCALE = n / math.sqrt(torch.finfo(torch.float32).max)  # n / 1.844e19
+    _FROB_SCALE = (2.0 * n) / math.sqrt(torch.finfo(torch.float32).max)  # 2n / 1.844e19
     c = (diag.abs().max(dim=-1).values * _FROB_SCALE).clamp(min=1e-30)
     c_inv = 1.0 / c
 
