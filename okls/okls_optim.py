@@ -84,7 +84,6 @@ class OnlineKLShampoo(Optimizer):
 
         defaults = {
             "lr": lr,
-            "lr_peak": lr,  # fixed for AdamC; not modified by LR schedulers
             "beta1": beta1,
             "beta2": beta2,
             "eps": eps,
@@ -92,8 +91,15 @@ class OnlineKLShampoo(Optimizer):
         }
         super().__init__(params, defaults)
 
-        # Validate all params are 2D or 3D
-        for group in self.param_groups:
+    def add_param_group(self, param_group: dict) -> None:
+        super().add_param_group(param_group)
+        group = self.param_groups[-1]
+        try:
+            if group["lr"] < 0.0:
+                raise ValueError(f"Invalid learning rate: {group['lr']}")
+            group.setdefault("lr_peak", group["lr"])
+            if group["lr_peak"] < 0.0:
+                raise ValueError(f"Invalid lr_peak: {group['lr_peak']}")
             for p in group["params"]:
                 if p.ndim not in (2, 3):
                     raise ValueError(
@@ -101,6 +107,9 @@ class OnlineKLShampoo(Optimizer):
                         f"got shape {tuple(p.shape)}.  Use a separate optimizer "
                         f"for non-matrix parameters."
                     )
+        except Exception:
+            self.param_groups.pop()
+            raise
 
     @torch.no_grad()
     def step(self, closure=None):
