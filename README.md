@@ -163,8 +163,12 @@ scheduler = torch.optim.lr_scheduler.LambdaLR(okls, lr_lambda)
 scheduler.step()
 ```
 
-The initial learning rate is retained internally as `lr_peak` for the AdamC
-weight-decay correction, while the scheduler updates the current `lr`.
+Each parameter group's initial `lr` is retained internally as its `lr_peak`
+(which must be `> 0`) for the AdamC weight-decay correction, while the
+scheduler updates the current `lr` (including down to `0.0`). If you update
+`group["lr"]` manually instead of using a scheduler, still initialize with the
+peak `lr`—or pass `"lr_peak"` explicitly in the parameter group—rather than
+initializing with `lr=0.0`.
 
 ### Batched matrices
 
@@ -181,7 +185,7 @@ while all matrices share the optimizer hyperparameters.
 
 | Argument | Default | Description |
 | --- | ---: | --- |
-| `lr` | `0.09434` | Current learning rate and fixed initial `lr_peak` used by AdamC. |
+| `lr` | `0.09434` | Current learning rate and default per-group `lr_peak` (`> 0`) used by AdamC. |
 | `beta1` | `0.9684` | Nesterov momentum EMA coefficient. |
 | `beta2` | `0.9482` | Kronecker-factor EMA coefficient. |
 | `eps` | `1e-9` | Stability term added during factor initialization and updates. |

@@ -48,17 +48,20 @@ class OnlineKLShampoo(Optimizer):
     optimizer (e.g. AdamW).
 
     Args:
-        params: Iterable of 2D or 3D parameters to optimize.
-        lr: Learning rate (also used as lr_peak for AdamC).
+        params: Iterable of 2D or 3D parameters to optimize, or dicts defining
+            parameter groups.
+        lr: Learning rate (also used as default per-group ``lr_peak`` for AdamC).
         beta1: Momentum EMA coefficient (default: 0.9684).
         beta2: Preconditioner EMA coefficient (default: 0.9482).
         eps: Epsilon for numerical stability (default: 1e-9).
         weight_decay: Decoupled weight decay coefficient (default: 0.0303).
 
     Note:
-        When using an LR scheduler, lr_peak is automatically set to the
-        initial ``lr`` value.  The scheduler modifies ``group['lr']`` while
-        ``group['lr_peak']`` stays fixed, giving the correct AdamC correction.
+        When using an LR scheduler (or updating ``group['lr']`` manually),
+        each group's ``lr_peak`` defaults to its initial ``lr`` and must be
+        ``> 0``.  Initialize with the peak ``lr`` (or set ``'lr_peak'``
+        explicitly in the parameter group); the schedule may then vary
+        ``group['lr']`` down to ``0.0`` while ``group['lr_peak']`` stays fixed.
     """
 
     def __init__(
@@ -98,8 +101,11 @@ class OnlineKLShampoo(Optimizer):
             if group["lr"] < 0.0:
                 raise ValueError(f"Invalid learning rate: {group['lr']}")
             group.setdefault("lr_peak", group["lr"])
-            if group["lr_peak"] < 0.0:
-                raise ValueError(f"Invalid lr_peak: {group['lr_peak']}")
+            if group["lr_peak"] <= 0.0:
+                raise ValueError(
+                    f"Invalid lr_peak: {group['lr_peak']} (must be > 0; initialize "
+                    f"with peak lr or specify 'lr_peak' explicitly in the param group)."
+                )
             for p in group["params"]:
                 if p.ndim not in (2, 3):
                     raise ValueError(

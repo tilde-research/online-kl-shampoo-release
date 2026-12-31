@@ -160,7 +160,7 @@ def okls_step(
     c_momentum = v_nesterov**-0.5
     s_shape = (m / n) ** 0.5 / (m**0.5 + n**0.5)  # muP
 
-    wd_coeff = weight_decay * lr * (lr / lr_peak) if lr_peak > 0 else 0.0  # AdamC
+    wd_coeff = weight_decay * lr * (lr / lr_peak)  # AdamC
     new_param = param * (1 - wd_coeff) - lr * c_momentum * s_shape * U
 
     packed_S_a.copy_(_pack_sym(S_a))
